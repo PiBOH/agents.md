@@ -349,27 +349,47 @@ the machine:
    (`build/`, `dist/`, `out/`, `target/`, `coverage/`), logs, screenshots,
    extracted archives and one-off scripts written for the task.
 3. Remove the caches those builds filled, because they are what actually takes
-   the disk: project-local caches, package-manager caches the task filled, and
-   the temp files this workspace's work created. Never wipe the whole system
-   temp directory — remove only what the work put there.
-4. Check `git status` for stray files and remove the ones the work left in the
+   the disk. "Cache" means all of these, not only the project folder:
+   - compilation caches: Gradle `build-cache` and `caches`, Kotlin daemon dirs,
+     Maven `~/.m2`, `target/`, any `*.class` tree the build wrote;
+   - package-manager caches: npm, pnpm, yarn, pip, uv, cargo, NuGet, and the
+     installers an updater left behind;
+   - TypeScript and bundler caches: `*.tsbuildinfo`, `node_modules/.cache`,
+     `.next/cache`, `.turbo`, `.vite`, `.parcel-cache`;
+   - device and emulator caches: `adb` cache and server state (`adb kill-server`),
+     AVD images and emulator images that a build or test started;
+   - browser and tool caches that the work filled;
+   - temp files the work created.
+   Never wipe the whole system temp directory — remove only what the work put
+   there, and skip entries a running app holds open (they go on the next pass).
+4. Remove the temporary folders the work created anywhere on the machine. A
+   temp folder left in a project tree, a worktree or a user folder is a
+   mistake: scratch goes only under `.ignore/` or under the system temp
+   directory (`%TEMP%` on Windows, `$TMPDIR` on macOS and Linux).
+5. Check `git status` for stray files and remove the ones the work left in the
    working tree.
-5. Never remove `.git`, source files, manifests or lockfiles, `.env` or
-   credential files, `MEMORY.md`, a file the owner supplied, or a directory the
-   owner made (`.ignore/`, `.worktrees/`),
-   without asking first. An uncommitted file that is not clearly scratch is
-   kept and named.
-6. Say what was removed and what was kept, with the gigabytes. The cost of the
-   next build is the point of the step: caches are rebuilt, not shipped.
+6. Never remove `.git`, source files, manifests or lockfiles, `.env` or
+   credential files, `MEMORY.md`, a file the owner supplied, an installed tool a
+   build still needs, the owner's own data (Downloads, Documents, app data), or a
+   directory the owner made (`.ignore/`, `.worktrees/`), without asking first.
+   An uncommitted file that is not clearly scratch is kept and named.
+7. Say what was removed and what was kept, with the gigabytes. The cost of the
+   next build is the point of the step: caches are rebuilt, not shipped. When
+   the owner calls `/clean` because a disk filled up, measure the free space
+   before and after (`df -h`, or `(Get-PSDrive C).Free / 1GB` on Windows) and
+   report the number that came back.
 
-### 11.6 `.ignore/` — the one scratch location
+### 11.6 `.ignore/` and the temp directory — the scratch locations
 
 `.ignore/` at the workspace root is where temporary and scratch files go:
 downloads, extracted archives, screenshots, logs, sample backups and one-off
-scripts written for a task. It is gitignored and never committed. Do not leave
-scratch files at the workspace root or inside source folders. `/clean` removes
-what the work put there; the rest of `.ignore/` belongs to the owner and is not
-touched without asking first.
+scripts written for a task. It is gitignored and never committed. The system
+temp directory (`%TEMP%` on Windows) is the only other place scratch may live,
+and only under a folder the work creates and removes before finishing. Do not
+leave scratch files at the workspace root, inside source folders, in a worktree
+or in a user folder. `/clean` removes what the work put in `.ignore/` and in
+`%TEMP%`; the rest of `.ignore/` belongs to the owner and is not touched without
+asking first.
 
 ### 11.7 Memory — decisions and why
 
